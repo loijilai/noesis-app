@@ -821,7 +821,7 @@ function renderGroup(deck, slug) {
     noMatch.textContent = `找不到符合「${query}」的卡片`;
   }) : null;
   const add = (kind) => {
-    const li = h('li', { class: 'row editing' }, editor(TEMPLATES[kind], (raw) => api('POST', '/api/cards', { group: slug, raw }).then(render), () => li.remove()));
+    const li = h('li', { class: 'row editing' }, editor(TEMPLATES[kind], (raw) => api('POST', '/api/cards', { group: slug, raw }).then(openNewCard), () => li.remove()));
     list.prepend(li);
     empty?.remove();
   };
@@ -866,7 +866,7 @@ function cardRow(deck, card, { href, handle = false, extra = null, insertable = 
       },
       // `side` is 'before' or 'after', which is also the DOM method that puts the editor there.
       insert: insertable && ((side, kind) => {
-        const row = h('li', { class: 'row editing' }, editor(TEMPLATES[kind], (raw) => api('POST', '/api/cards', { group: card.group, raw, [side]: card.id }).then(render), () => row.remove()));
+        const row = h('li', { class: 'row editing' }, editor(TEMPLATES[kind], (raw) => api('POST', '/api/cards', { group: card.group, raw, [side]: card.id }).then(openNewCard), () => row.remove()));
         li[side](row);
       }),
       report: (message) => { error.textContent = message; },
@@ -874,6 +874,11 @@ function cardRow(deck, card, { href, handle = false, extra = null, insertable = 
     errorList(card.errors),
     error);
   return li;
+}
+
+// A new card usually wants its schedule set or a first practice right away, and it may land far down a long list.
+function openNewCard(created) {
+  location.hash = cardPage(created);
 }
 
 function showRowError(id, message) {
