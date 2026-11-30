@@ -331,16 +331,16 @@ const SCHEDULE_KINDS = [['fsrs', 'FSRS'], ['fixed', '固定天數'], ['none', '�
 const scheduleKind = (schedule) => schedule === 'fsrs' || schedule === 'none' ? schedule : 'fixed';
 
 // Kept for the whole visit, like the searches.
-const filters = { schedule: new Set() };
+const filters = { schedule: null };
 
-// The panel stays open while options are toggled; it closes like a menu, on a click outside or Esc.
+// One kind at a time; picking the chosen one again clears it. The panel closes like a menu, on a click outside or Esc.
 function filterMenu(onchange) {
   const options = SCHEDULE_KINDS.map(([kind, name]) => h('button', {
     type: 'button',
     class: 'filter-option',
-    'aria-pressed': String(filters.schedule.has(kind)),
+    'aria-pressed': String(filters.schedule === kind),
     onclick: () => {
-      if (!filters.schedule.delete(kind)) filters.schedule.add(kind);
+      filters.schedule = filters.schedule === kind ? null : kind;
       update();
     },
   }, name));
@@ -364,11 +364,11 @@ function filterMenu(onchange) {
   }, icon(FUNNEL), h('span', { class: 'filter-dot' }));
   const wrap = h('div', { class: 'menu-wrap filter' }, trigger, panel);
   function update() {
-    SCHEDULE_KINDS.forEach(([kind], i) => options[i].setAttribute('aria-pressed', String(filters.schedule.has(kind))));
-    trigger.classList.toggle('active', !!filters.schedule.size);
+    SCHEDULE_KINDS.forEach(([kind], i) => options[i].setAttribute('aria-pressed', String(filters.schedule === kind)));
+    trigger.classList.toggle('active', !!filters.schedule);
     onchange();
   }
-  trigger.classList.toggle('active', !!filters.schedule.size);
+  trigger.classList.toggle('active', !!filters.schedule);
   return wrap;
 }
 
@@ -378,20 +378,20 @@ function renderHome(deck) {
   const noMatch = h('p', { class: 'empty', hidden: true });
   const groupsHead = h('p', { class: 'results-head', hidden: true });
   const cardsHead = h('p', { class: 'results-head', hidden: true });
-  const cardResults = h('ul', { class: 'rows', hidden: true });
+  const cardResults = h('div', { hidden: true });
   const more = h('p', { class: 'results-more', hidden: true });
   const title = h('h2', {}, '群組');
   const update = (query) => {
     const terms = searchTerms(query);
-    const kinds = filters.schedule;
-    const searching = !!terms.length || !!kinds.size;
+    const kind = filters.schedule;
+    const searching = !!terms.length || !!kind;
     const [head, rows] = groups.children;
     const names = new Map(deck.groups.map((g) => [g.slug, g.name]));
     let shown = 0;
     for (const li of rows.children) {
       const name = names.get(li.dataset.id);
       if (name == null || li.classList.contains('editing')) continue;
-      li.hidden = !!kinds.size || !terms.every((t) => findTerm(name.toLowerCase(), t) >= 0);
+      li.hidden = !!kind || !terms.every((t) => findTerm(name.toLowerCase(), t) >= 0);
       if (!li.hidden) shown++;
       li.querySelector('.row-text').replaceChildren(...highlight(name, terms));
     }
@@ -406,20 +406,27 @@ function renderHome(deck) {
       const byId = new Map(deck.cards.map((c) => [c.id, c]));
       for (const g of deck.groups) for (const id of g.order) {
         const card = byId.get(id);
-        if (!card || (kinds.size && !kinds.has(scheduleKind(card.schedule)))) continue;
+        if (!card || (kind && scheduleKind(card.schedule) !== kind)) continue;
         const match = cardMatch(card, terms);
         if (match) matches.push([card, match]);
       }
     }
-    cardResults.replaceChildren(...matches.slice(0, CARD_RESULT_LIMIT).map(([card, match]) => {
+    const row = ([card, match], schedule) => {
       const li = cardRow(deck, card, {
         href: cardPage(card),
         extra: h('span', { class: 'row-group' }, names.get(card.group) ?? card.group),
-        scheduleText: true,
+        schedule,
       });
       paintCardMatch(li, card, terms, match);
       return li;
-    }));
+    };
+    const listed = matches.slice(0, CARD_RESULT_LIMIT);
+    cardResults.replaceChildren(...(kind === 'fixed'
+      ? byInterval(listed).flatMap(([days, rows]) => [
+        h('p', { class: 'results-head interval-head' }, `每 ${days} 天 · ${rows.length} 張`),
+        h('ul', { class: 'rows' }, rows.map((m) => row(m, 'none'))),
+      ])
+      : [h('ul', { class: 'rows' }, listed.map((m) => row(m, 'text')))]));
     cardResults.hidden = !matches.length;
     cardsHead.hidden = !matches.length;
     cardsHead.textContent = `卡片 ${matches.length} 張`;
@@ -428,7 +435,7 @@ function renderHome(deck) {
 
     noMatch.hidden = !searching || !!shown || !!matches.length;
     noMatch.textContent = !terms.length ? '沒有符合篩選條件的卡片'
-      : kinds.size ? `篩選條件下找不到符合「${query}」的卡片`
+      : kind ? `篩選條件下找不到符合「${query}」的卡片`
       : `找不到符合「${query}」的群組或卡片`;
   };
   const search = deck.groups.length ? searchBox('home', '搜尋群組或卡片', update) : null;
@@ -459,6 +466,17 @@ function renderHome(deck) {
     more,
     noMatch,
   ];
+}
+
+// Matches as [card, match], grouped by days between reviews, fewest first, keeping their order within each.
+function byInterval(matches) {
+  const groups = new Map();
+  for (const m of matches) {
+    const days = Number(m[0].schedule.slice(0, -1));
+    if (!groups.has(days)) groups.set(days, []);
+    groups.get(days).push(m);
+  }
+  return [...groups].sort(([a], [b]) => a - b);
 }
 
 function dueHero(smartGroups) {
@@ -823,7 +841,8 @@ function renderGroup(deck, slug) {
   ];
 }
 
-function cardRow(deck, card, { href, handle = false, extra = null, insertable = false, scheduleText = false }) {
+// `schedule` shows a card's own schedule as a mark, as text, or not at all where a heading already says it.
+function cardRow(deck, card, { href, handle = false, extra = null, insertable = false, schedule: scheduleShown = 'mark' }) {
   const schedule = deck.schedule.get(card.id);
   const error = h('p', { class: 'errors row-error' });
   const li = h('li', { class: schedule?.suspended ? 'row archived' : 'row', 'data-id': card.id },
@@ -833,8 +852,8 @@ function cardRow(deck, card, { href, handle = false, extra = null, insertable = 
       extra,
       h('span', { class: 'row-text' }, questionPreview(card)),
       deck.conflicts?.includes(card.id) ? h('span', { class: 'row-status conflict-mark' }, '⚠ 衝突') : h('span', { class: 'row-status' },
-        card.schedule === 'fsrs' ? null
-          : scheduleText ? h('span', { class: 'schedule-mark' }, `${scheduleLabel(card.schedule)} · `)
+        card.schedule === 'fsrs' || scheduleShown === 'none' ? null
+          : scheduleShown === 'text' ? h('span', { class: 'schedule-mark' }, `${scheduleLabel(card.schedule)} · `)
           : h('span', { class: 'schedule-mark', title: scheduleLabel(card.schedule) }, '◇ '),
         dueLabel(schedule))),
     cardMenu(deck, card, {
