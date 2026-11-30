@@ -10,7 +10,6 @@ const KNOWN_SECTIONS = new Set(['Question', 'Code', 'Answer']);
 const RATINGS = [['again', 'Again'], ['hard', 'Hard'], ['good', 'Good'], ['easy', 'Easy']];
 const SEEN = [['seen', '看過']];
 const RATING_LABELS = new Map([...RATINGS, ...SEEN]);
-const SCHEDULES = ['fsrs', '7d', '30d', '90d', 'none'];
 const SMART_ROUND_SIZE = 20;
 let session = null;
 // Which group each card is in, for drawing [[id]] links; filled in by every fetchDeck.
@@ -900,6 +899,11 @@ function cardMenu(deck, card, { edit, insert, report, done = render }) {
     done();
   };
   const progress = (type) => run(() => api('POST', '/api/progress', { id: card.id, type }), '操作失敗');
+  const setSchedule = (value) => run(() => api('PUT', `${cardUrl(card)}/schedule`, { schedule: value }), '改排程失敗');
+  const scheduleItem = (value) => ({
+    label: `${value === card.schedule ? '✓' : '\u3000'} ${scheduleLabel(value)}`,
+    onselect: () => setSchedule(value),
+  });
   const others = deck.readOnly ? [] : deck.groups.filter((g) => g.slug !== card.group);
   return menu([
     edit && { label: '編輯', onselect: edit },
@@ -914,10 +918,12 @@ function cardMenu(deck, card, { edit, insert, report, done = render }) {
     },
     {
       label: '排程',
-      items: [...new Set([...SCHEDULES, card.schedule])].map((value) => ({
-        label: `${value === card.schedule ? '✓' : '\u3000'} ${scheduleLabel(value)}`,
-        onselect: () => run(() => api('PUT', `${cardUrl(card)}/schedule`, { schedule: value }), '改排程失敗'),
-      })),
+      items: [
+        scheduleItem('fsrs'),
+        scheduleItem('7d'),
+        { element: everyDaysForm(card.schedule, (days) => setSchedule(`${days}d`)) },
+        scheduleItem('none'),
+      ],
     },
     schedule && {
       label: '重設進度',
@@ -976,6 +982,7 @@ function menu(items, { label = '⋯', class: triggerClass = 'menu-trigger' } = {
 
 function menuItems(items) {
   return items.filter(Boolean).flatMap((item) => {
+    if (item.element) return [item.element];
     if (item.items) {
       const sub = h('div', { class: 'menu-sub', hidden: true }, menuItems(item.items));
       const toggle = h('button', {
@@ -1009,6 +1016,37 @@ function menuItems(items) {
       item.disabled && item.note ? h('p', { class: 'menu-note' }, item.note) : null,
     ].filter(Boolean);
   });
+}
+
+function everyDaysForm(schedule, choose) {
+  // Any interval but the one listed above it is shown here, so the list never grows with each new number.
+  const custom = /^\d+d$/.test(schedule) && schedule !== '7d';
+  let chosen = false;
+  // A phone's number pad may have no Enter key, so leaving the field with a new number also sets it.
+  const apply = () => {
+    const days = Number(input.value);
+    if (chosen || !input.value || !Number.isInteger(days) || days < 1 || `${days}d` === schedule) return;
+    chosen = true;
+    closeMenu();
+    choose(days);
+  };
+  const input = h('input', {
+    type: 'number',
+    min: 1,
+    step: 1,
+    inputmode: 'numeric',
+    'aria-label': '每幾天',
+    placeholder: 'N',
+    onchange: apply,
+  });
+  if (custom) input.value = schedule.slice(0, -1);
+  return h('form', {
+    class: 'menu-days',
+    onsubmit: (e) => {
+      e.preventDefault();
+      apply();
+    },
+  }, `${custom ? '✓' : '\u3000'} 每`, input, '天');
 }
 
 function closeMenu() {
