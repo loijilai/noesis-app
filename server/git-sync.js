@@ -56,7 +56,8 @@ export async function defaultBranchOf(git, remote = 'origin') {
 // What this copy has that the remote does not: files changed since the last commit, and commits not pushed yet.
 export async function pendingFiles(git, { remote, branch }) {
   const files = new Set();
-  for (const entry of (await git('status', '--porcelain', '-z', '--untracked-files=all')).split('\0')) {
+  // Run while a sync may be committing; without --no-optional-locks the index refresh can take the lock its git add needs.
+  for (const entry of (await git('--no-optional-locks', 'status', '--porcelain', '-z', '--untracked-files=all')).split('\0')) {
     if (entry) files.add(entry.slice(3));
   }
   const ref = `${remote}/${branch}`;
