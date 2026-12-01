@@ -1589,21 +1589,29 @@ function renderPracticeView() {
   ];
 }
 
+// One click copies the question; a second click right after copies the whole card instead.
+// Both copies happen inside a click, since a copy started later is refused on some phones.
 function copyCardButton(card, report) {
-  const button = h('button', {
-    type: 'button',
-    class: 'edit-trigger',
-    title: '複製題目和答案',
-    'aria-label': '複製題目和答案',
-  }, icon(COPY));
+  const TITLE = '點一下複製題目，點兩下複製全部';
+  const note = h('span', { class: 'copy-note', 'aria-live': 'polite' });
+  let lastClick = 0;
+  let reset;
+  const button = h('button', { type: 'button', class: 'edit-trigger copy-card', title: TITLE, 'aria-label': TITLE }, icon(COPY));
   button.addEventListener('click', async () => {
-    const copied = await copyText(cardForChat(card.raw));
+    const all = Date.now() - lastClick < 400;
+    lastClick = all ? 0 : Date.now();
+    const copied = await copyText(all ? cardForChat(card.raw) : frontOf(card).trim());
     report(copied ? '' : '無法複製，請到編輯裡手動選取');
     if (!copied) return;
     button.replaceChildren(icon(CHECK));
-    setTimeout(() => button.replaceChildren(icon(COPY)), 1200);
+    note.textContent = all ? '已複製全部' : '已複製題目';
+    clearTimeout(reset);
+    reset = setTimeout(() => {
+      button.replaceChildren(icon(COPY));
+      note.textContent = '';
+    }, 1500);
   });
-  return button;
+  return h('span', { class: 'copy-wrap' }, note, button);
 }
 
 function copyIdButton(id) {
