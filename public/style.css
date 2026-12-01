@@ -435,6 +435,8 @@ button.filter-trigger.active { opacity: 1; color: var(--ink); }
   -moz-appearance: textfield; width: 4ch; height: 24px; margin: 0 var(--space-xxs); padding: 0;
   border-radius: var(--rounded-full); font-size: 14px; text-align: center;
 }
+/* Same 16px floor as the textarea, or iOS zooms in on focus. */
+@media (pointer: coarse) { .menu-days input { width: 3em; font-size: 16px; } }
 .menu-days input::-webkit-inner-spin-button, .menu-days input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .menu-note { margin: 0; padding: 0 var(--space-sm) var(--space-xxs); color: var(--text-muted); font-size: 12px; line-height: 1.33; }
 
