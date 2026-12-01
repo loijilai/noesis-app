@@ -1187,8 +1187,8 @@ function practiceSource(deck, kind, key) {
   }
   const group = deck.groups.find((g) => g.slug === key);
   if (!group) return null;
-  const order = group.order.filter((id) => !deck.schedule.get(id)?.suspended);
-  return { kind, key, name: group.name, href: `#/g/${encodeURIComponent(key)}`, order, cards: groupCards(deck, key) };
+  // Archived cards stay in a group round so it can be read straight through; they open read-only.
+  return { kind, key, name: group.name, href: `#/g/${encodeURIComponent(key)}`, order: group.order, cards: groupCards(deck, key) };
 }
 
 // A group round holds the whole group, or just its new and due cards in todo mode, and opens at `from`; a smart round is the next cards starting at `from`.
@@ -1198,7 +1198,7 @@ function startSession(deck, kind, key, { todo, random }, from) {
   const { cards } = group;
   let ids = group.order.filter((id) => !cards.get(id).errors.length);
   const skipped = group.order.length - ids.length;
-  if (todo) ids = ids.filter((id) => needsPractice(deck.schedule.get(id)));
+  if (todo) ids = ids.filter((id) => !deck.schedule.get(id)?.suspended && needsPractice(deck.schedule.get(id)));
   if (random) {
     shuffle(ids);
     // A reload keeps the card it was on; the rest of the round is reshuffled.
@@ -1222,7 +1222,7 @@ function startSession(deck, kind, key, { todo, random }, from) {
   };
 }
 
-// A start card left out of the round (archived or malformed) opens the round at the next card after it.
+// A start card left out of the round (malformed, or not due in a todo round) opens the round at the next card after it.
 function startIndex(deck, source, ids, from) {
   const rank = orderRank(deck, source);
   return Math.max(ids.findIndex((id) => rank.get(id) >= rank.get(from)), 0);
@@ -1448,6 +1448,9 @@ function renderPracticeView() {
   const shuffleToggle = shuffleButton(() => setRoundOrder(s, !s.random));
   shuffleToggle.setAttribute('aria-pressed', String(s.random));
   shuffleToggle.classList.add('small');
+  // An archived card can be read but not answered or rated.
+  const isBrowsing = () => !!s.deck.schedule.get(id)?.suspended;
+  const browsing = isBrowsing();
   const meta = h('p', { class: 'meta' });
   const paintMeta = () => meta.replaceChildren(...[
     copyIdButton(id),
@@ -1515,7 +1518,7 @@ function renderPracticeView() {
       return;
     }
     question.replaceChildren(markdown(frontOf(card)));
-    result.replaceChildren(...(entry.revealed ? [...renderResult(card, entry.input), ratingBar(card, entry)] : []));
+    result.replaceChildren(...(entry.revealed ? [...renderResult(card, entry.input), browsing ? null : ratingBar(card, entry)].filter(Boolean) : []));
   };
   const setRevealed = (revealed) => {
     entry.revealed = revealed;
@@ -1565,10 +1568,10 @@ function renderPracticeView() {
   });
   input.value = entry.input;
   // On a phone, focusing pops up the keyboard over the question before it is read.
-  if (!matchMedia('(pointer: coarse)').matches) queueMicrotask(() => input.focus());
+  if (!browsing && !matchMedia('(pointer: coarse)').matches) queueMicrotask(() => input.focus());
   s.reveal = () => setRevealed(true);
   s.refresh = () => {
-    if (!s.cards.has(id)) return showPractice();
+    if (!s.cards.has(id) || isBrowsing() !== browsing) return showPractice();
     paintMeta();
     paintMenu();
     paint();
@@ -1578,7 +1581,7 @@ function renderPracticeView() {
   return [back, skipped,
     h('div', { class: 'practice-head' }, meta, menuSlot),
     question,
-    input,
+    browsing ? null : input,
     h('p', { class: 'actions' },
       revealButton,
       h('span', { class: 'shortcut' }, '⌘/Ctrl + Enter'),
