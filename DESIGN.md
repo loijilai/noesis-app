@@ -186,7 +186,7 @@ The geometry does the work that color refuses to do. Every interactive element i
 
 ### Semantic
 - There is no success/warning/error palette beyond what is needed; state communication stays within the monochrome ladder. Error text may use a muted red. Code-diff highlighting keeps its red/green marks.
-- **Due status** — the practice page's header and every card row carry one colored pill saying whether the card wants practice now: red 過期 N 天, amber 今天到期, blue 新卡, neutral `{colors.canvas-soft}` N 天後到期, and an outlined 不排程. A dot of the same color leads every pill but 不排程, so the state reads without telling the hues apart. It is the only color in the header: the card's kind and schedule sit as muted text beside its id, the last review as muted text after the pill, and a rating is never colored. In a card row an archived card's pill reads a plain 已封存 instead, since no banner says so there, and a card on another schedule keeps its ◇ mark outside the pill. A group page's 新卡 N and 到期 N practice buttons lead with the same blue and red dots, so a button matches the rows it practices; one with no cards stays in place, greyed out, its 0 a sign the group is caught up. When both are 0 they give way to ✓ 今天都練完了.
+- **Due status** — the practice page's header and every card row carry one colored pill saying whether the card wants practice now: red −N, amber 今天, blue 新, neutral `{colors.canvas-soft}` +N, and an outlined 不排程. The color says the state, so the text keeps only the signed count of days to the due date, in tabular figures; the full wording (過期 N 天, N 天後到期) sits in the pill's title and aria-label. A dot of the same color leads every pill but 不排程, so the state reads without telling the hues apart. It is the only color in the header: the card's kind and schedule sit as muted text beside its id, the last review as muted text after the pill, and a rating is never colored. In a card row an archived card's pill reads a plain 封存 instead, since no banner says so there, and a card on another schedule keeps its ◇ mark outside the pill. A group page's 新卡 N and 到期 N practice buttons lead with the same blue and red dots, so a button matches the rows it practices; one with no cards stays in place, greyed out, its 0 a sign the group is caught up. When both are 0 they give way to ✓ 今天都練完了.
 - **Practice graph** — the home page's GitHub-style record of days practiced keeps GitHub's four contribution greens (#9be9a8, #40c463, #30a14e, #216e39), with `{colors.field}` for a day without practice. Like GitHub, it has no legend.
 
 ### Dark Mode
@@ -237,6 +237,8 @@ Whitespace is the primary grouping device. Sections are separated by empty canva
 - Content rides a single centered column.
 - Two-column layouts (the code-diff comparison) collapse to one column on narrow screens.
 - Pill buttons stay comfortably above the 44px touch-target minimum on narrow screens.
+- A group page's actions take two lines on a phone: the practice buttons with their shuffle, then the search with + 新增. To fit one line, those practice buttons drop to 36px, the one exception to the touch-target minimum.
+- On a phone a card row puts its due pill under the question, so the question gets the full width.
 
 ## Elevation & Depth
 

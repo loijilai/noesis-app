@@ -195,7 +195,7 @@ button.copy-id:hover { background: transparent; color: var(--ink); text-decorati
 /* On a row of its own so the status sits in the same place on every card. */
 .review-status { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 /* Whether the card wants practice now, the one colored mark in the practice header and in a card row: whether the card wants practice now. The dot keeps it apart from plain text without its color. */
-.due-pill { display: inline-flex; font-size: 12px; line-height: 1.33; white-space: nowrap; align-items: center; gap: 6px; padding: 2px var(--space-xs); border-radius: var(--rounded-full); background: var(--canvas-soft); color: var(--text-muted); font-weight: 600; }
+.due-pill { display: inline-flex; font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1.33; white-space: nowrap; align-items: center; gap: 6px; padding: 2px var(--space-xs); border-radius: var(--rounded-full); background: var(--canvas-soft); color: var(--text-muted); font-weight: 600; }
 /* The group page's 新卡 and 到期 buttons carry their pills' dot, so a button and the rows it practices match. */
 a.button.scope::before { content: ''; width: 8px; height: 8px; margin-right: var(--space-xxs); border-radius: 50%; background: var(--text-faint); }
 a.button.scope.new::before { background: var(--due-new-ink); }
@@ -371,6 +371,9 @@ html:has(li.dragging) { overflow-anchor: none; }
   .row-main .row-group { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .row-main:has(.row-group) .row-text { order: 1; flex-basis: 100%; }
   .row-main:has(.row-group) .row-status { order: 2; }
+  /* Otherwise the pill goes under the question, so the question gets the width. */
+  .row-main:not(:has(.row-group)) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-sm); }
+  .row-main:not(:has(.row-group)) .row-status { grid-column: 2; justify-self: start; }
   .row-todo { width: 44px; }
   .row-todos.done { width: 88px; }
   .row .menu-wrap { align-self: start; margin-top: 6px; }
@@ -406,6 +409,11 @@ button.search-clear[hidden] { display: none; }
   .row-snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
   .section-head { flex-wrap: wrap; }
   .actions .search, .section-head .search { order: 1; width: 100%; margin-left: 0; }
+  /* A group page keeps two lines: the practice buttons with their shuffle, then the search with + 新增. */
+  .actions:has(.scope) .spacer { display: none; }
+  .actions:has(.scope) a.button { min-height: 36px; padding: 0 var(--space-sm); font-size: 15px; }
+  .actions:has(.scope) .search { flex: 1; width: auto; }
+  .actions:has(.scope) > :last-child { order: 1; }
   /* With the search on a line of its own, the filter keeps to the right so its panel opens on screen. */
   .section-head .filter { margin-left: auto; }
 }

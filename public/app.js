@@ -1381,19 +1381,22 @@ function ratingBar(card, entry) {
 }
 
 // The due pill answers whether the card wants practice now; its kind is also its colour.
+// The colour says the state, so the text keeps only what it cannot: days from the due date, signed, since every count is in days.
+// `label` spells it out for hovering and screen readers.
 function dueStatus(card, schedule) {
-  if (card.schedule === 'none') return { kind: 'none', text: '不排程' };
-  if (schedule.status === 'new') return { kind: 'new', text: '新卡' };
-  if (schedule.dueInDays < 0) return { kind: 'overdue', text: `過期 ${-schedule.dueInDays} 天` };
-  if (schedule.dueInDays === 0) return { kind: 'today', text: '今天到期' };
-  return { kind: 'later', text: `${schedule.dueInDays} 天後到期` };
+  if (card.schedule === 'none') return { kind: 'none', text: '不排程', label: '不排程' };
+  if (schedule.status === 'new') return { kind: 'new', text: '新', label: '新卡' };
+  const days = schedule.dueInDays;
+  if (days < 0) return { kind: 'overdue', text: `−${-days}`, label: `過期 ${-days} 天` };
+  if (days === 0) return { kind: 'today', text: '今天', label: '今天到期' };
+  return { kind: 'later', text: `+${days}`, label: `${days} 天後到期` };
 }
 
-// In a list the pill says 已封存 for an archived card, since no banner says it there.
+// In a list the pill says 封存 for an archived card, since no banner says it there.
 function duePill(card, schedule, { sayArchived = false } = {}) {
   if (!schedule) return null;
-  const due = sayArchived && schedule.suspended ? { kind: 'archived', text: '已封存' } : dueStatus(card, schedule);
-  return h('span', { class: `due-pill ${due.kind}` }, due.text);
+  const due = sayArchived && schedule.suspended ? { kind: 'archived', text: '封存', label: '已封存' } : dueStatus(card, schedule);
+  return h('span', { class: `due-pill ${due.kind}`, title: due.label, 'aria-label': due.label }, due.text);
 }
 
 function lastReviewText(schedule) {
@@ -1454,8 +1457,8 @@ function renderPracticeView() {
   }
 
   const id = s.ids[s.pos];
-  const prevButton = h('button', { type: 'button', class: 'small soft', title: '⌘/Ctrl + [', disabled: s.pos === 0, onclick: () => move(-1) }, '← 上一題');
-  const nextButton = h('button', { type: 'button', class: 'small soft', title: '⌘/Ctrl + ]', onclick: () => move(1) }, '下一題 →');
+  const prevButton = h('button', { type: 'button', class: 'small soft', title: '上一題（⌘/Ctrl + [）', 'aria-label': '上一題', disabled: s.pos === 0, onclick: () => move(-1) }, '←');
+  const nextButton = h('button', { type: 'button', class: 'small soft', title: '下一題（⌘/Ctrl + ]）', 'aria-label': '下一題', onclick: () => move(1) }, '→');
   const shuffleToggle = shuffleButton(() => setRoundOrder(s, !s.random));
   shuffleToggle.setAttribute('aria-pressed', String(s.random));
   shuffleToggle.classList.add('small');
