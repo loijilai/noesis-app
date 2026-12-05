@@ -19,6 +19,12 @@
   --verdict-same-ink: #1f7a43;
   --verdict-differs-bg: #fcefd6;
   --verdict-differs-ink: #9a5b00;
+  --due-overdue-bg: #fbe1e1;
+  --due-overdue-ink: #b3302a;
+  --due-today-bg: #fcefd6;
+  --due-today-ink: #9a5b00;
+  --due-new-bg: #e0ebfb;
+  --due-new-ink: #1f5fb8;
   --graph-1: #9be9a8;
   --graph-2: #40c463;
   --graph-3: #30a14e;
@@ -64,6 +70,12 @@
   --verdict-same-ink: #7ad49a;
   --verdict-differs-bg: #3d2f14;
   --verdict-differs-ink: #e8b25c;
+  --due-overdue-bg: #4a2222;
+  --due-overdue-ink: #f08a80;
+  --due-today-bg: #3d2f14;
+  --due-today-ink: #e8b25c;
+  --due-new-bg: #1b2c47;
+  --due-new-ink: #8ab4f0;
   --graph-1: #0e4429;
   --graph-2: #006d32;
   --graph-3: #26a641;
@@ -179,12 +191,19 @@ textarea.editor { min-height: 360px; }
 .meta .id { color: var(--ink-soft); margin: 0; }
 button.copy-id { min-height: 0; padding: 0; border: 0; background: transparent; font-weight: 450; cursor: copy; }
 button.copy-id:hover { background: transparent; color: var(--ink); text-decoration: underline; }
-.meta .badges { display: flex; flex-wrap: wrap; gap: var(--space-xxs); }
-.badge { padding: 2px var(--space-xs); border-radius: var(--rounded-full); background: var(--canvas-soft); color: var(--ink-soft); font-weight: 600; }
-/* Outlined to tell what the card is apart from the filled review-status badges. */
-.badge.kind { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); color: var(--text-muted); }
-/* On a row of its own so the badges sit in the same place on every card. */
-.practice-head .meta .badges { flex-basis: 100%; }
+.card-attrs { display: inline-flex; gap: var(--space-xs); align-items: baseline; }
+/* On a row of its own so the status sits in the same place on every card. */
+.review-status { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+/* The one colored mark in the header: whether the card wants practice now. The dot keeps it apart from plain text without its color. */
+.due-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px var(--space-xs); border-radius: var(--rounded-full); background: var(--canvas-soft); color: var(--text-muted); font-weight: 600; }
+.due-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.due-pill.overdue { background: var(--due-overdue-bg); color: var(--due-overdue-ink); }
+.due-pill.today { background: var(--due-today-bg); color: var(--due-today-ink); }
+.due-pill.new { background: var(--due-new-bg); color: var(--due-new-ink); }
+.due-pill.none { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
+.due-pill.none::before { display: none; }
+.archived-banner { margin: 0 0 var(--space-md); padding: var(--space-xs) var(--space-sm); border-radius: var(--rounded-sm); background: var(--canvas-soft); color: var(--ink-soft); font-size: 12px; font-weight: 600; line-height: 1.33; }
+.meta.archived, .question.archived, .result.archived { opacity: 0.5; }
 .markdown > :first-child { margin-top: 0; }
 .markdown > :last-child { margin-bottom: 0; }
 .markdown ul { list-style: disc; padding-left: 1.5em; margin: var(--space-xs) 0; }
