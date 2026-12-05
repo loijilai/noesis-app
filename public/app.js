@@ -1458,6 +1458,7 @@ function renderPracticeView() {
   // An archived card can be read but not answered or rated.
   const isBrowsing = () => !!s.deck.schedule.get(id)?.suspended;
   const browsing = isBrowsing();
+  // An archived card fades only its header: the banner already says so, and its question and answer still get read.
   const meta = h('div', { class: browsing ? 'meta archived' : 'meta' });
   // Every slot is always there, so each piece sits in the same place on every card.
   const paintMeta = () => {
@@ -1519,9 +1520,8 @@ function renderPracticeView() {
     return [back, skipped, h('p', { class: 'meta' }, h('span', { class: 'id' }, card.id)), editor(card.raw, save, done)];
   }
 
-  // An archived card fades as a whole, the banner above it aside.
-  const question = h('div', { class: browsing ? 'question archived' : 'question' });
-  const result = h('div', { class: browsing ? 'result archived' : 'result' });
+  const question = h('div', { class: 'question' });
+  const result = h('div', { class: 'result' });
   const paint = () => {
     const card = s.cards.get(id);
     s.rate = null;

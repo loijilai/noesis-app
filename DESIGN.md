@@ -293,7 +293,7 @@ The system is shadow-free: elevation is communicated by fill difference and hair
 - A `text-input` shaped as a `{rounded.full}` pill, as tall as the buttons beside it, with a `{colors.text-muted}` ✕ to clear it once it holds text
 - Text that matches the search is marked with a `{colors.field}` fill and bolder `{colors.ink}`, never a hue
 
-**`archived-banner`** — a strip above an archived card on the practice page that says only 已封存, on `{colors.canvas-soft}` at `{rounded.sm}`. The card under it fades as a whole to half opacity; its header keeps every slot and its due pill keeps its real state.
+**`archived-banner`** — a strip above an archived card on the practice page that says only 已封存, on `{colors.canvas-soft}` at `{rounded.sm}`. Only the card's header under it fades, to half opacity, keeping every slot and its due pill's real state; the question and answer stay at full strength, since an archived card is still read.
 
 ### Lists & Menus
 
