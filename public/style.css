@@ -214,8 +214,7 @@ a.button[aria-disabled="true"] { color: var(--text-faint); pointer-events: none;
 .due-pill.overdue { background: var(--due-overdue-bg); color: var(--due-overdue-ink); }
 .due-pill.today { background: var(--due-today-bg); color: var(--due-today-ink); }
 .due-pill.new { background: var(--due-new-bg); color: var(--due-new-ink); }
-.due-pill.none { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
-.due-pill.none::before, .due-pill.archived::before { display: none; }
+.due-pill.done::before, .due-pill.archived::before { display: none; }
 .archived-banner { margin: 0 0 var(--space-md); padding: var(--space-xs) var(--space-sm); border-radius: var(--rounded-sm); background: var(--canvas-soft); color: var(--ink-soft); font-size: 12px; font-weight: 600; line-height: 1.33; }
 .meta.archived { opacity: 0.5; }
 .markdown > :first-child { margin-top: 0; }

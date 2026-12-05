@@ -1433,8 +1433,9 @@ function ratingBar(card, entry) {
 // The colour says the state, so the text keeps only what it cannot: days from the due date, signed, since every count is in days.
 // `label` spells it out for hovering and screen readers.
 function dueStatus(card, schedule) {
-  if (card.schedule === 'none') return { kind: 'none', text: '不排程', label: '不排程' };
   if (schedule.status === 'new') return { kind: 'new', text: '新', label: '新卡' };
+  // A card off the schedule has no due date: once practiced, nothing waits on it.
+  if (card.schedule === 'none') return { kind: 'done', text: '✓', label: '練過了，不排程' };
   const days = schedule.dueInDays;
   if (days < 0) return { kind: 'overdue', text: `−${-days}`, label: `過期 ${-days} 天` };
   if (days === 0) return { kind: 'today', text: '今天', label: '今天到期' };
