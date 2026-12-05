@@ -40,16 +40,6 @@ async function fetchSchedule() {
   return new Map((await res.json()).cards.map((c) => [c.id, c]));
 }
 
-function dueLabel(schedule) {
-  if (!schedule) return null;
-  if (schedule.suspended) return '已封存';
-  if (schedule.status === 'new') return '還沒練過';
-  if (schedule.status === 'practiced') return '練過';
-  if (schedule.dueInDays > 0) return `${schedule.dueInDays} 天後`;
-  if (schedule.dueInDays === 0) return '今天';
-  return `已過期 ${-schedule.dueInDays} 天`;
-}
-
 async function fetchSmartGroups() {
   const res = await fetch('/api/smart-groups');
   if (!res.ok) throw new Error(`讀取自動群組失敗（${res.status}）`);
@@ -855,7 +845,7 @@ function cardRow(deck, card, { href, handle = false, extra = null, insertable = 
         card.schedule === 'fsrs' || scheduleShown === 'none' ? null
           : scheduleShown === 'text' ? h('span', { class: 'schedule-mark' }, `${scheduleLabel(card.schedule)} · `)
           : h('span', { class: 'schedule-mark', title: scheduleLabel(card.schedule) }, '◇ '),
-        dueLabel(schedule))),
+        duePill(card, schedule, { sayArchived: true }))),
     cardMenu(deck, card, {
       edit: () => {
         li.draggable = false;
@@ -1392,6 +1382,13 @@ function dueStatus(card, schedule) {
   return { kind: 'later', text: `${schedule.dueInDays} 天後到期` };
 }
 
+// In a list the pill says 已封存 for an archived card, since no banner says it there.
+function duePill(card, schedule, { sayArchived = false } = {}) {
+  if (!schedule) return null;
+  const due = sayArchived && schedule.suspended ? { kind: 'archived', text: '已封存' } : dueStatus(card, schedule);
+  return h('span', { class: `due-pill ${due.kind}` }, due.text);
+}
+
 function lastReviewText(schedule) {
   const last = schedule.lastReview;
   if (!last) return '還沒練過';
@@ -1464,7 +1461,6 @@ function renderPracticeView() {
   const paintMeta = () => {
     const card = s.cards.get(id);
     const schedule = s.deck.schedule.get(id);
-    const due = card && schedule && dueStatus(card, schedule);
     meta.replaceChildren(...[
       h('span', { class: 'card-attrs' },
         copyIdButton(id),
@@ -1472,9 +1468,7 @@ function renderPracticeView() {
       h('span', {}, `第 ${s.pos + 1} / ${s.ids.length} 題`),
       // The breadcrumb already names a group round's group; a smart round mixes groups.
       s.group.kind === 's' ? h('span', {}, groupName(s, id)) : null,
-      due ? h('span', { class: 'review-status' },
-        h('span', { class: `due-pill ${due.kind}` }, due.text),
-        h('span', {}, lastReviewText(schedule))) : null,
+      card && schedule ? h('span', { class: 'review-status' }, duePill(card, schedule), h('span', {}, lastReviewText(schedule))) : null,
     ].filter(Boolean));
   };
   paintMeta();

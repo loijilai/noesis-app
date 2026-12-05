@@ -186,7 +186,7 @@ The geometry does the work that color refuses to do. Every interactive element i
 
 ### Semantic
 - There is no success/warning/error palette beyond what is needed; state communication stays within the monochrome ladder. Error text may use a muted red. Code-diff highlighting keeps its red/green marks.
-- **Due status** — the practice page's header carries one colored pill saying whether the card wants practice now: red 過期 N 天, amber 今天到期, blue 新卡, neutral `{colors.canvas-soft}` N 天後到期, and an outlined 不排程. A dot of the same color leads every pill but 不排程, so the state reads without telling the hues apart. It is the only color in the header: the card's kind and schedule sit as muted text beside its id, the last review as muted text after the pill, and a rating is never colored.
+- **Due status** — the practice page's header and every card row carry one colored pill saying whether the card wants practice now: red 過期 N 天, amber 今天到期, blue 新卡, neutral `{colors.canvas-soft}` N 天後到期, and an outlined 不排程. A dot of the same color leads every pill but 不排程, so the state reads without telling the hues apart. It is the only color in the header: the card's kind and schedule sit as muted text beside its id, the last review as muted text after the pill, and a rating is never colored. In a card row an archived card's pill reads a plain 已封存 instead, since no banner says so there, and a card on another schedule keeps its ◇ mark outside the pill.
 - **Practice graph** — the home page's GitHub-style record of days practiced keeps GitHub's four contribution greens (#9be9a8, #40c463, #30a14e, #216e39), with `{colors.field}` for a day without practice. Like GitHub, it has no legend.
 
 ### Dark Mode
