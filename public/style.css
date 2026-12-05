@@ -196,6 +196,12 @@ button.copy-id:hover { background: transparent; color: var(--ink); text-decorati
 .review-status { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 /* Whether the card wants practice now, the one colored mark in the practice header and in a card row: whether the card wants practice now. The dot keeps it apart from plain text without its color. */
 .due-pill { display: inline-flex; font-size: 12px; line-height: 1.33; white-space: nowrap; align-items: center; gap: 6px; padding: 2px var(--space-xs); border-radius: var(--rounded-full); background: var(--canvas-soft); color: var(--text-muted); font-weight: 600; }
+/* The group page's 新卡 and 到期 buttons carry their pills' dot, so a button and the rows it practices match. */
+a.button.scope::before { content: ''; width: 8px; height: 8px; margin-right: var(--space-xxs); border-radius: 50%; background: var(--text-faint); }
+a.button.scope.new::before { background: var(--due-new-ink); }
+a.button.scope.due::before { background: var(--due-overdue-ink); }
+a.button[aria-disabled="true"] { color: var(--text-faint); pointer-events: none; }
+a.button.scope[aria-disabled="true"]::before { background: var(--text-faint); }
 .due-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .due-pill.overdue { background: var(--due-overdue-bg); color: var(--due-overdue-ink); }
 .due-pill.today { background: var(--due-today-bg); color: var(--due-today-ink); }
