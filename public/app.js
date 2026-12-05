@@ -1383,13 +1383,20 @@ function ratingBar(card, entry) {
     status);
 }
 
-function reviewStatus(schedule) {
-  if (!schedule) return [];
+// The due pill answers whether the card wants practice now; its kind is also its colour.
+function dueStatus(card, schedule) {
+  if (card.schedule === 'none') return { kind: 'none', text: '不排程' };
+  if (schedule.status === 'new') return { kind: 'new', text: '新卡' };
+  if (schedule.dueInDays < 0) return { kind: 'overdue', text: `過期 ${-schedule.dueInDays} 天` };
+  if (schedule.dueInDays === 0) return { kind: 'today', text: '今天到期' };
+  return { kind: 'later', text: `${schedule.dueInDays} 天後到期` };
+}
+
+function lastReviewText(schedule) {
   const last = schedule.lastReview;
-  const rating = last?.rating ? ` · ${RATING_LABELS.get(last.rating)}` : '';
-  const lastText = !last ? '還沒練過' : last.daysAgo === 0 ? `今天練過${rating}` : `上次 ${last.daysAgo} 天前${rating}`;
-  const due = schedule.suspended || schedule.status === 'scheduled' ? dueLabel(schedule) : null;
-  return [lastText, due === '今天' ? '今天到期' : due].filter(Boolean);
+  if (!last) return '還沒練過';
+  const rating = last.rating ? ` · ${RATING_LABELS.get(last.rating)}` : '';
+  return last.daysAgo === 0 ? `今天練過${rating}` : `上次 ${last.daysAgo} 天前${rating}`;
 }
 
 function renderPracticeView() {
@@ -1451,17 +1458,24 @@ function renderPracticeView() {
   // An archived card can be read but not answered or rated.
   const isBrowsing = () => !!s.deck.schedule.get(id)?.suspended;
   const browsing = isBrowsing();
-  const meta = h('p', { class: 'meta' });
-  const paintMeta = () => meta.replaceChildren(...[
-    copyIdButton(id),
-    h('span', {}, `第 ${s.pos + 1} / ${s.ids.length} 題`),
-    // The breadcrumb already names a group round's group; a smart round mixes groups.
-    s.group.kind === 's' ? h('span', {}, groupName(s, id)) : null,
-    h('span', { class: 'badges' },
-      s.cards.has(id) ? h('span', { class: 'badge kind' }, cardKind(s.cards.get(id))) : null,
-      s.cards.get(id)?.schedule && s.cards.get(id).schedule !== 'fsrs' ? h('span', { class: 'badge kind' }, scheduleLabel(s.cards.get(id).schedule)) : null,
-      ...reviewStatus(s.deck.schedule.get(id)).map((text) => h('span', { class: 'badge' }, text))),
-  ].filter(Boolean));
+  const meta = h('div', { class: browsing ? 'meta archived' : 'meta' });
+  // Every slot is always there, so each piece sits in the same place on every card.
+  const paintMeta = () => {
+    const card = s.cards.get(id);
+    const schedule = s.deck.schedule.get(id);
+    const due = card && schedule && dueStatus(card, schedule);
+    meta.replaceChildren(...[
+      h('span', { class: 'card-attrs' },
+        copyIdButton(id),
+        card ? h('span', {}, `· ${cardKind(card)} · ${card.schedule === 'fsrs' ? 'FSRS' : scheduleLabel(card.schedule)}`) : null),
+      h('span', {}, `第 ${s.pos + 1} / ${s.ids.length} 題`),
+      // The breadcrumb already names a group round's group; a smart round mixes groups.
+      s.group.kind === 's' ? h('span', {}, groupName(s, id)) : null,
+      due ? h('span', { class: 'review-status' },
+        h('span', { class: `due-pill ${due.kind}` }, due.text),
+        h('span', {}, lastReviewText(schedule))) : null,
+    ].filter(Boolean));
+  };
   paintMeta();
 
   if (!s.cards.has(id)) {
@@ -1505,8 +1519,9 @@ function renderPracticeView() {
     return [back, skipped, h('p', { class: 'meta' }, h('span', { class: 'id' }, card.id)), editor(card.raw, save, done)];
   }
 
-  const question = h('div', { class: 'question' });
-  const result = h('div', { class: 'result' });
+  // An archived card fades as a whole, the banner above it aside.
+  const question = h('div', { class: browsing ? 'question archived' : 'question' });
+  const result = h('div', { class: browsing ? 'result archived' : 'result' });
   const paint = () => {
     const card = s.cards.get(id);
     s.rate = null;
@@ -1579,6 +1594,7 @@ function renderPracticeView() {
   };
 
   return [back, skipped,
+    browsing ? h('p', { class: 'archived-banner' }, '已封存') : null,
     h('div', { class: 'practice-head' }, meta, menuSlot),
     question,
     browsing ? null : input,

@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: noesis (based on Mobbin)
-description: A gallery-white, monochrome interface system adapted from Mobbin's design language for a retrieval-practice tool. Near-black ink on white canvas, a ladder of barely-there neutral tints instead of shadows, stadium-pill controls, 24px card geometry, and the system font stack. No accent color; the only chroma on screen is code syntax highlighting, the code-diff marks, the answer-check verdict (green for a match, amber for a difference), the amber sync-conflict marks, and the practice graph's green squares.
+description: A gallery-white, monochrome interface system adapted from Mobbin's design language for a retrieval-practice tool. Near-black ink on white canvas, a ladder of barely-there neutral tints instead of shadows, stadium-pill controls, 24px card geometry, and the system font stack. No accent color; the only chroma on screen is code syntax highlighting, the code-diff marks, the answer-check verdict (green for a match, amber for a difference), the amber sync-conflict marks, the practice page's due-status pill, and the practice graph's green squares.
 
 colors:
   primary: "#141414"
@@ -164,7 +164,7 @@ The geometry does the work that color refuses to do. Every interactive element i
 - Stadium-pill interaction language: buttons, toggles, and badges all at `{rounded.full}`
 - Shadow-free elevation — hierarchy built from a neutral tint ladder (`{colors.canvas-soft}`, `{colors.field}`, `{colors.hairline}`) and 1px hairlines
 - Weight contrast for hierarchy: 650 headings, 450 body, 300 light subtitles
-- The only chroma on screen is code syntax highlighting (highlight.js github theme), the code-diff marks (red for extra, green for missing), the answer-check verdict banner (green 完全一致, amber 有差異), the phone's sync-conflict marks (the same amber), and the practice graph (GitHub's contribution greens) — all are information, not decoration
+- The only chroma on screen is code syntax highlighting (highlight.js github theme), the code-diff marks (red for extra, green for missing), the answer-check verdict banner (green 完全一致, amber 有差異), the phone's sync-conflict marks (the same amber), the practice page's due-status pill (red overdue, amber due today, blue new), and the practice graph (GitHub's contribution greens) — all are information, not decoration
 
 ## Colors
 
@@ -186,13 +186,14 @@ The geometry does the work that color refuses to do. Every interactive element i
 
 ### Semantic
 - There is no success/warning/error palette beyond what is needed; state communication stays within the monochrome ladder. Error text may use a muted red. Code-diff highlighting keeps its red/green marks.
+- **Due status** — the practice page's header carries one colored pill saying whether the card wants practice now: red 過期 N 天, amber 今天到期, blue 新卡, neutral `{colors.canvas-soft}` N 天後到期, and an outlined 不排程. A dot of the same color leads every pill but 不排程, so the state reads without telling the hues apart. It is the only color in the header: the card's kind and schedule sit as muted text beside its id, the last review as muted text after the pill, and a rating is never colored.
 - **Practice graph** — the home page's GitHub-style record of days practiced keeps GitHub's four contribution greens (#9be9a8, #40c463, #30a14e, #216e39), with `{colors.field}` for a day without practice. Like GitHub, it has no legend.
 
 ### Dark Mode
 A toggle in the breadcrumb row switches to dark; until it is used, the system setting decides. Dark keeps the same monochrome ladder, inverted — the primary button becomes a near-white pill with near-black text.
 - **Canvas** #141414, **Soft Canvas** #1f1f1f, **Field** / **Soft Hairline** #262626, **Hairline** #363636
 - **Ink / Primary** #ededed (on-primary #141414), **Soft Ink** #d4d4d4, **Muted** #9e9e9e, **Faint** #6e6e6e
-- Diff marks, verdict banners and error text use darker fills with lighter ink of the same hues; code uses highlight.js github-dark without its background.
+- Diff marks, verdict banners, due-status pills and error text use darker fills with lighter ink of the same hues; code uses highlight.js github-dark without its background.
 - The practice graph switches to GitHub's dark-theme greens.
 
 ## Typography
@@ -292,6 +293,8 @@ The system is shadow-free: elevation is communicated by fill difference and hair
 - A `text-input` shaped as a `{rounded.full}` pill, as tall as the buttons beside it, with a `{colors.text-muted}` ✕ to clear it once it holds text
 - Text that matches the search is marked with a `{colors.field}` fill and bolder `{colors.ink}`, never a hue
 
+**`archived-banner`** — a strip above an archived card on the practice page that says only 已封存, on `{colors.canvas-soft}` at `{rounded.sm}`. The card under it fades as a whole to half opacity; its header keeps every slot and its due pill keeps its real state.
+
 ### Lists & Menus
 
 **`list-row`** — rows on a white canvas; hover fills with `{colors.canvas-soft}`. Secondary controls stay faint until the row is hovered.
@@ -310,7 +313,7 @@ The system is shadow-free: elevation is communicated by fill difference and hair
 
 ### Don't
 - Don't add drop shadows to cards or buttons — elevation is fills and hairlines only.
-- Don't introduce accent hues, gradients, or colored section bands. Code syntax highlighting, the code diff, the answer-check verdict, the sync-conflict marks and the practice graph are the only color.
+- Don't introduce accent hues, gradients, or colored section bands. Code syntax highlighting, the code diff, the answer-check verdict, the sync-conflict marks, the due-status pill and the practice graph are the only color.
 - Don't load web fonts.
 - Don't apply letter-spacing or all-caps styling.
 - Don't put borders on form fields at rest — inputs are `{colors.field}` tint fills; the border appears only as the 2px ink focus ring.
