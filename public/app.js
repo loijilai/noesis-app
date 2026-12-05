@@ -884,6 +884,7 @@ const PEN = '<path d="M21.17 6.81a2.83 2.83 0 0 0-4-4L3.84 16.15a2 2 0 0 0-.5.83
 const FUNNEL = '<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>';
 const COPY = '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
 const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const CHECK_CHECK = '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>';
 const MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
 const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
 
@@ -1609,10 +1610,10 @@ function renderPracticeView() {
 }
 
 // One click copies the question; a second click right after copies the whole card instead.
+// The check mark tells which, one tick for one click and two for two, so no words are needed.
 // Both copies happen inside a click, since a copy started later is refused on some phones.
 function copyCardButton(card, report) {
   const TITLE = '點一下複製題目，點兩下複製全部';
-  const note = h('span', { class: 'copy-note', 'aria-live': 'polite' });
   let lastClick = 0;
   let reset;
   const button = h('button', { type: 'button', class: 'edit-trigger copy-card', title: TITLE, 'aria-label': TITLE }, icon(COPY));
@@ -1622,15 +1623,15 @@ function copyCardButton(card, report) {
     const copied = await copyText(all ? cardForChat(card.raw) : frontOf(card).trim());
     report(copied ? '' : '無法複製，請到編輯裡手動選取');
     if (!copied) return;
-    button.replaceChildren(icon(CHECK));
-    note.textContent = all ? '已複製全部' : '已複製題目';
+    button.replaceChildren(icon(all ? CHECK_CHECK : CHECK));
+    button.setAttribute('aria-label', all ? '已複製全部' : '已複製題目');
     clearTimeout(reset);
     reset = setTimeout(() => {
       button.replaceChildren(icon(COPY));
-      note.textContent = '';
+      button.setAttribute('aria-label', TITLE);
     }, 1500);
   });
-  return h('span', { class: 'copy-wrap' }, note, button);
+  return button;
 }
 
 function copyIdButton(id) {
