@@ -473,8 +473,8 @@ function renderHome(deck) {
   const search = deck.groups.length ? searchBox('home', '搜尋群組或卡片', update) : null;
   const filter = deck.groups.length ? filterMenu(() => update((searches.get('home') ?? '').trim())) : null;
   return [
+    // The breadcrumb already names the page; a heading saying 題庫 again would only push the due cards down.
     breadcrumb(),
-    h('h1', {}, '題庫'),
     errorList(deck.errors),
     dueHero(deck.smartGroups),
     practiceGraph(deck.activity),
