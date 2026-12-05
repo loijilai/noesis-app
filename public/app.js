@@ -703,6 +703,33 @@ function isDue(schedule) {
 // A group round can hold just the new cards or just the due ones; archived cards are in neither.
 const SCOPES = new Map([['new', (s) => s.status === 'new'], ['due', isDue]]);
 
+// What a group page lists, picked from one menu. 練習 practices the cards listed, but never archived ones.
+const GROUP_FILTERS = new Map([
+  ['all', { label: '全部', test: () => true, scope: '' }],
+  ['new', { label: '新卡', test: (s) => !!s && !s.suspended && SCOPES.get('new')(s), scope: 'new/' }],
+  ['due', { label: '到期', test: (s) => !!s && !s.suspended && isDue(s), scope: 'due/' }],
+  ['archived', { label: '封存', test: (s) => !!s?.suspended, scope: null }],
+]);
+
+// Kept for the whole visit, like a search, so coming back from a card finds the same list.
+const groupFilters = new Map();
+
+// The menu's trigger names the filter in use; each item carries its count, and one with no cards cannot be picked.
+function groupFilterMenu(counts, current, choose) {
+  const face = (key, ...rest) => [h('span', { class: `scope-dot ${key}` }), GROUP_FILTERS.get(key).label, ...rest];
+  const items = [...GROUP_FILTERS.keys()].map((key) => ({
+    label: [
+      h('span', { class: 'scope-check' }, key === current ? '✓' : ''),
+      ...face(key, h('span', { class: 'scope-count' }, counts[key])),
+    ],
+    disabled: key !== current && key !== 'all' && !counts[key],
+    onselect: () => choose(key),
+  }));
+  const wrap = menu(items, { label: face(current, ` ${counts[current]}`, h('span', { class: 'scope-caret', 'aria-hidden': 'true' }, '▾')), class: 'soft' });
+  wrap.classList.add('group-filter');
+  return wrap;
+}
+
 // The `edit` class keeps a hot reload from wiping what is being typed.
 function groupForm(values, label, submit, cancel) {
   const inputs = Object.entries(values).map(([key, value]) => {
@@ -793,21 +820,48 @@ function renderGroup(deck, slug) {
   });
   const empty = group.order.length ? null : h('p', { class: 'empty' }, '這個群組還沒有卡片');
   const noMatch = h('p', { class: 'empty', hidden: true });
-  const search = group.order.length ? searchBox(`g/${slug}`, '搜尋 ID 或內容', (query) => {
+  const schedules = group.order.map((id) => deck.schedule.get(id));
+  const counts = Object.fromEntries([...GROUP_FILTERS].map(([key, f]) => [key, schedules.filter(f.test).length]));
+  let filter = groupFilters.get(slug) ?? 'all';
+  let query = '';
+  // The filter and the search both narrow the list; a row shows only if it passes both.
+  const narrow = () => {
     const terms = searchTerms(query);
+    const { test, label } = GROUP_FILTERS.get(filter);
     let shown = 0;
     for (const li of list.children) {
       const card = cards.get(li.dataset.id);
       if (!card || li.classList.contains('editing')) continue;
       const match = terms.length ? cardMatch(card, terms) : null;
-      li.hidden = !!terms.length && !match;
+      li.hidden = !test(deck.schedule.get(li.dataset.id)) || (!!terms.length && !match);
       if (!li.hidden) shown++;
       paintCardMatch(li, card, terms, match);
     }
-    list.classList.toggle('filtering', !!terms.length);
-    noMatch.hidden = !!shown;
-    noMatch.textContent = `找不到符合「${query}」的卡片`;
+    list.classList.toggle('filtering', !!terms.length || filter !== 'all');
+    noMatch.hidden = !!shown || !group.order.length;
+    noMatch.textContent = terms.length ? `找不到符合「${query}」的卡片` : `沒有${label}`;
+  };
+  // 練習 counts only cards it can practice: under 全部, the archived ones drop out.
+  const controls = h('span', { class: 'contents' });
+  const paintControls = () => {
+    const { scope } = GROUP_FILTERS.get(filter);
+    const practicable = filter === 'all' ? groupStatus(deck, group).total : counts[filter];
+    controls.replaceChildren(
+      groupFilterMenu(counts, filter, (key) => {
+        filter = key;
+        groupFilters.set(slug, key);
+        paintControls();
+        narrow();
+      }),
+      ...practiceButtons(href, [['練習', scope ?? '', '', scope === null || !practicable]]),
+    );
+  };
+  paintControls();
+  const search = group.order.length ? searchBox(`g/${slug}`, '搜尋 ID 或內容', (value) => {
+    query = value;
+    narrow();
   }) : null;
+  if (!search) narrow();
   const add = (kind) => {
     const li = h('li', { class: 'row editing' }, editor(TEMPLATES[kind], (raw) => api('POST', '/api/cards', { group: slug, raw }).then(openNewCard), () => li.remove()));
     list.prepend(li);
@@ -818,13 +872,8 @@ function renderGroup(deck, slug) {
     h('h1', {}, group.name, ' ', h('span', { class: 'count' }, `${group.order.length} 張`)),
     errorList(group.errors),
     h('p', { class: 'actions' },
+      group.order.length ? controls : null,
       unpracticed || due || !group.order.length ? null : h('span', { class: 'muted' }, '✓ 今天都練完了'),
-      // Clearing out new cards gets its own button: a card never practiced has not entered the memory system yet.
-      practiceButtons(href, [
-        unpracticed || due ? [`新卡 ${unpracticed}`, 'new/', 'scope new', !unpracticed] : null,
-        unpracticed || due ? [`到期 ${due}`, 'due/', 'scope due', !due] : null,
-        ['練習全部', ''],
-      ]),
       h('span', { class: 'spacer' }),
       search,
       deck.readOnly && !deck.canAdd ? null : menu(kindItems(add), { label: '+ 新增', class: 'soft' })),
