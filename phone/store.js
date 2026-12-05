@@ -59,12 +59,11 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
     const list = changes.get();
     const key = `${state.commit}\n${JSON.stringify(list)}`;
     if (view?.key !== key) {
-      const { texts, owner } = apply(state, list, { force: true });
+      const { texts } = apply(state, list, { force: true });
       const files = new Map();
       for (const [file, content] of texts) {
         if (!file.startsWith(DECK)) continue;
-        const change = owner.get(file);
-        files.set(file.slice(DECK.length), { text: content, version: change ? `phone-${change.rev}` : state.files.get(file) });
+        files.set(file.slice(DECK.length), { text: content, version: textVersion(content) });
       }
       view = { key, deck: buildDeck(files) };
     }
@@ -112,7 +111,7 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
     const before = changes.get().find((c) => c.id === id);
     const rev = nextRev();
     put({ ...before, id, group, base: before ? before.base : remoteBase(id), raw, rev, time: now().toISOString() });
-    return { id, group, version: `phone-${rev}` };
+    return { id, group, version: textVersion(raw) };
   }
 
   function setSchedule(group, id, schedule) {
@@ -131,7 +130,7 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
     const id = newCardId(taken, random);
     const rev = nextRev();
     put({ id, group, base: null, raw: content, place: side, rev, time: now().toISOString() });
-    return { id, group, version: `phone-${rev}` };
+    return { id, group, version: textVersion(content) };
   }
 
   function deleteCard(group, id) {
@@ -254,6 +253,22 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
   };
 }
 
+// A card's version comes from its text alone, as on the desktop, so a sync that writes the same text to GitHub
+// leaves it alone: the phone syncs when the user switches apps, which can fall in the middle of an edit.
+// Synchronous, unlike the browser's crypto digests; cyrb53, so two texts share a version about once in 2^53.
+export function textVersion(text) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
 function requireValid(raw) {
   const { errors } = parseCard(raw);
   if (errors.length) throw new StoreError(400, `卡片格式錯誤：${errors.join('；')}`);
@@ -264,7 +279,6 @@ function requireValid(raw) {
 function apply(base, list, { force }) {
   const texts = new Map(base.texts);
   const touched = new Set();
-  const owner = new Map();
   const applied = [];
   const conflicts = [];
   const settled = [];
@@ -284,7 +298,6 @@ function apply(base, list, { force }) {
     if (file) {
       write(file, change.raw);
       if (change.raw === null) setOrder(texts, write, file.match(CARD_FILE)[1], (order) => order.filter((id) => id !== change.id));
-      else owner.set(file, change);
       applied.push(change);
       continue;
     }
@@ -305,7 +318,6 @@ function apply(base, list, { force }) {
     }
     const target = `${DECK}${change.group}/${change.id}.md`;
     write(target, change.raw);
-    owner.set(target, change);
     setOrder(texts, write, change.group, () => place(change.id), true);
     applied.push(change);
   }
@@ -313,7 +325,7 @@ function apply(base, list, { force }) {
   const writes = [...touched]
     .filter((file) => (texts.get(file) ?? null) !== (base.texts.get(file) ?? null))
     .map((file) => ({ path: file, text: texts.get(file) ?? null }));
-  return { texts, owner, writes, applied, conflicts, settled };
+  return { texts, writes, applied, conflicts, settled };
 }
 
 function cardPath(files, id) {

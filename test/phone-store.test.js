@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gitHub } from '../phone/github.js';
-import { createStore } from '../phone/store.js';
+import { createStore, textVersion } from '../phone/store.js';
 import { fakeGitHub } from './fake-github.js';
 
 const card = (q) => `---\ncreated: 2026-01-01T00:00:00.000Z\n---\n\n## Question\n\n${q}\n\n## Answer\n\na\n`;
@@ -47,7 +47,7 @@ test('the deck and every device\'s events are read from the repo', async () => {
   const { store } = await setup();
   const deck = store.deck();
   assert.deepEqual(deck.groups.map((g) => [g.slug, g.name, g.order]), [['g', 'G', ['aaaaa', 'bbbbb']]]);
-  assert.equal(deck.cards.find((c) => c.id === 'aaaaa').version, store.blobSha('decks/g/aaaaa.md'));
+  assert.equal(deck.cards.find((c) => c.id === 'aaaaa').version, textVersion(card('one')));
   assert.deepEqual(store.events().map((e) => [e.id, e.device]), [['aaaaa', 'home']]);
 });
 
@@ -110,8 +110,20 @@ test('an edit shows at once and reaches GitHub only on flush', async () => {
   await store.flush();
   assert.equal(remote.read('decks/g/aaaaa.md'), card('edited'));
   assert.deepEqual(remote.log(), ['sync: phone', 'init']);
-  assert.equal(cardOf(store, 'aaaaa').version, store.blobSha('decks/g/aaaaa.md'));
+  assert.equal(cardOf(store, 'aaaaa').version, saved.version);
   assert.deepEqual(store.status(), { pending: 0, conflicts: 0 });
+});
+
+// The phone syncs when the user switches apps, which can fall between opening a card's editor and saving it.
+test('a sync while a card is being edited does not refuse the save', async () => {
+  const { remote, store } = await setup();
+  store.saveCard('g', 'aaaaa', card('first'), cardOf(store, 'aaaaa').version);
+  const opened = cardOf(store, 'aaaaa').version;
+  await store.flush();
+  assert.equal(cardOf(store, 'aaaaa').version, opened);
+  store.saveCard('g', 'aaaaa', card('second'), opened);
+  await store.flush();
+  assert.equal(remote.read('decks/g/aaaaa.md'), card('second'));
 });
 
 test('edits, a new card, a delete and ratings go out in one commit', async () => {
