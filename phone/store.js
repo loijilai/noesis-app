@@ -1,7 +1,7 @@
 // The phone's copy of the data repo. Every change is kept on the phone first and goes to GitHub later, all of it in one commit.
 // Kept apart from the page so it can be tested against a fake GitHub.
 import { buildDeck } from '../server/deck-files.js';
-import { parseCard, withSchedule } from '../server/card-text.js';
+import { cardVersion, parseCard, withSchedule } from '../server/card-text.js';
 import { parseEvents } from '../server/progress-lines.js';
 import { newCardId, newCardText, placeNew } from '../server/new-card.js';
 import { eventKey, mergeEvents } from './events.js';
@@ -63,7 +63,7 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
       const files = new Map();
       for (const [file, content] of texts) {
         if (!file.startsWith(DECK)) continue;
-        files.set(file.slice(DECK.length), { text: content, version: textVersion(content) });
+        files.set(file.slice(DECK.length), { text: content, version: cardVersion(content) });
       }
       view = { key, deck: buildDeck(files) };
     }
@@ -111,7 +111,7 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
     const before = changes.get().find((c) => c.id === id);
     const rev = nextRev();
     put({ ...before, id, group, base: before ? before.base : remoteBase(id), raw, rev, time: now().toISOString() });
-    return { id, group, version: textVersion(raw) };
+    return { id, group, version: cardVersion(raw) };
   }
 
   function setSchedule(group, id, schedule) {
@@ -130,7 +130,7 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
     const id = newCardId(taken, random);
     const rev = nextRev();
     put({ id, group, base: null, raw: content, place: side, rev, time: now().toISOString() });
-    return { id, group, version: textVersion(content) };
+    return { id, group, version: cardVersion(content) };
   }
 
   function deleteCard(group, id) {
@@ -251,22 +251,6 @@ export function createStore({ gh, branch, pending, changes, cached = (sha, load)
       conflicts: changes.get().filter((c) => c.conflict).length,
     }),
   };
-}
-
-// A card's version comes from its text alone, as on the desktop, so a sync that writes the same text to GitHub
-// leaves it alone: the phone syncs when the user switches apps, which can fall in the middle of an edit.
-// Synchronous, unlike the browser's crypto digests; cyrb53, so two texts share a version about once in 2^53.
-export function textVersion(text) {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
 }
 
 function requireValid(raw) {

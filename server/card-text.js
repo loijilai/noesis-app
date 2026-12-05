@@ -1,4 +1,22 @@
 // Kept free of Node APIs: the phone version parses cards edited in the browser.
+
+// A card's version comes from its text alone, so a save is refused only when the text changed under the edit,
+// and a phone sync that writes the same text to GitHub leaves it alone.
+// Shared by the desktop and the phone, so synchronous, unlike the browser's crypto digests; cyrb53, so two texts
+// share a version about once in 2^53.
+export function cardVersion(text) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
 export function parseCard(raw) {
   const errors = [];
   const text = raw.replace(/\r\n?/g, '\n');

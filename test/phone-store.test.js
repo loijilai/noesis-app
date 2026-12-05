@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gitHub } from '../phone/github.js';
-import { createStore, textVersion } from '../phone/store.js';
+import { createStore } from '../phone/store.js';
+import { cardVersion } from '../server/card-text.js';
 import { fakeGitHub } from './fake-github.js';
 
 const card = (q) => `---\ncreated: 2026-01-01T00:00:00.000Z\n---\n\n## Question\n\n${q}\n\n## Answer\n\na\n`;
@@ -47,7 +48,7 @@ test('the deck and every device\'s events are read from the repo', async () => {
   const { store } = await setup();
   const deck = store.deck();
   assert.deepEqual(deck.groups.map((g) => [g.slug, g.name, g.order]), [['g', 'G', ['aaaaa', 'bbbbb']]]);
-  assert.equal(deck.cards.find((c) => c.id === 'aaaaa').version, textVersion(card('one')));
+  assert.equal(deck.cards.find((c) => c.id === 'aaaaa').version, cardVersion(card('one')));
   assert.deepEqual(store.events().map((e) => [e.id, e.device]), [['aaaaa', 'home']]);
 });
 
