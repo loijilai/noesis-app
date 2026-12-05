@@ -238,7 +238,6 @@ Whitespace is the primary grouping device. Sections are separated by empty canva
 - Two-column layouts (the code-diff comparison) collapse to one column on narrow screens.
 - Pill buttons stay comfortably above the 44px touch-target minimum on narrow screens.
 - A group page's actions take two lines on a phone: the filter menu, 練習, shuffle and + 新增, then the search on its own.
-- On a phone a card row puts its due pill under the question, so the question gets the full width.
 
 ## Elevation & Depth
 

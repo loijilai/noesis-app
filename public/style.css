@@ -379,9 +379,6 @@ html:has(li.dragging) { overflow-anchor: none; }
   .row-main .row-group { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .row-main:has(.row-group) .row-text { order: 1; flex-basis: 100%; }
   .row-main:has(.row-group) .row-status { order: 2; }
-  /* Otherwise the pill goes under the question, so the question gets the width. */
-  .row-main:not(:has(.row-group)) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-sm); }
-  .row-main:not(:has(.row-group)) .row-status { grid-column: 2; justify-self: start; }
   .row-todo { width: 44px; }
   .row-todos.done { width: 88px; }
   .row .menu-wrap { align-self: start; margin-top: 6px; }
