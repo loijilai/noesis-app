@@ -1,8 +1,8 @@
 import { readdir, readFile, writeFile, unlink, stat } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
 import path from 'node:path';
-import { cardVersion, isGroupSlug, loadDeck } from './deck.js';
-import { isSchedule, withSchedule } from './card-text.js';
+import { isGroupSlug, loadDeck } from './deck.js';
+import { cardVersion, isSchedule, withSchedule } from './card-text.js';
 import { CardError, newCardId, newCardText, placeNew, requireValid } from './new-card.js';
 import { readMeta, updateGroupMeta } from './group-meta.js';
 

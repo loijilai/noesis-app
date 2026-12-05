@@ -1,13 +1,9 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { GROUP_ORDER_FILE, RESERVED_DIRS, buildDeck } from './deck-files.js';
+import { cardVersion } from './card-text.js';
 
 export { GROUP_ORDER_FILE, RESERVED_DIRS, isGroupSlug } from './deck-files.js';
-
-export function cardVersion(raw) {
-  return createHash('sha256').update(raw).digest('hex').slice(0, 16);
-}
 
 export async function loadDeck(root) {
   const files = new Map();
