@@ -89,7 +89,7 @@ const KIND_PARTS = { answer: '## Answer\n\n\n\n', code: '## Code\n\n```cpp\n\n``
 
 // A card added beside another: it starts as a 概念題 after that card, and both can be changed while writing it.
 // `place(side)` is told each time the side changes; `save(raw, side)` creates the card.
-function newCardEditor(id, { place = () => {}, save, cancel }) {
+function newCardEditor({ place = () => {}, save, cancel }) {
   let kind = 'answer';
   let side = 'after';
   const edit = editor(TEMPLATES[kind], (raw) => save(raw, side), cancel);
@@ -101,7 +101,7 @@ function newCardEditor(id, { place = () => {}, save, cancel }) {
       kind = next;
       text.focus();
     }, '題型'),
-    h('span', { class: 'new-card-place' }, '放在 ', h('span', { class: 'id' }, id),
+    h('span', { class: 'new-card-place' }, '放在',
       picker([['before', '前面'], ['after', '後面']], side, (next) => {
         side = next;
         place(side);
@@ -950,7 +950,7 @@ function cardRow(deck, card, { href, handle = false, extra = null, insertable = 
       },
       // `side` is 'before' or 'after', which is also the DOM method that puts the editor there.
       insert: insertable && (() => {
-        const row = h('li', { class: 'row editing' }, newCardEditor(card.id, {
+        const row = h('li', { class: 'row editing' }, newCardEditor({
           place: (side) => li[side](row),
           save: (raw, side) => api('POST', '/api/cards', { group: card.group, raw, [side]: card.id }).then(openNewCard),
           cancel: () => row.remove(),
@@ -1606,7 +1606,7 @@ function renderPracticeView() {
         if (side === 'before') s.pos += 1;
         done();
       };
-      return [back, skipped, ...newCardEditor(id, { save: add, cancel: done })];
+      return [back, skipped, ...newCardEditor({ save: add, cancel: done })];
     }
     const save = async (raw) => {
       await api('PUT', cardUrl(card), { raw, version: card.version });
