@@ -203,7 +203,7 @@ button.copy-id:hover { background: transparent; color: var(--ink); text-decorati
 .due-pill.none { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
 .due-pill.none::before { display: none; }
 .archived-banner { margin: 0 0 var(--space-md); padding: var(--space-xs) var(--space-sm); border-radius: var(--rounded-sm); background: var(--canvas-soft); color: var(--ink-soft); font-size: 12px; font-weight: 600; line-height: 1.33; }
-.meta.archived, .question.archived, .result.archived { opacity: 0.5; }
+.meta.archived { opacity: 0.5; }
 .markdown > :first-child { margin-top: 0; }
 .markdown > :last-child { margin-bottom: 0; }
 .markdown ul { list-style: disc; padding-left: 1.5em; margin: var(--space-xs) 0; }
