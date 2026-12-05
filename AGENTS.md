@@ -13,3 +13,8 @@
 ## UI
 
 - Frontend UI follows `DESIGN.md`.
+
+## Domain
+
+- Before working on scheduling, card state or `progress/`, read `docs/domain.md`.
+- Before working on sync, on the desktop or the phone, read `docs/sync.md`.
