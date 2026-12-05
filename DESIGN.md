@@ -294,6 +294,8 @@ The system is shadow-free: elevation is communicated by fill difference and hair
 - A `text-input` shaped as a `{rounded.full}` pill, as tall as the buttons beside it, with a `{colors.text-muted}` ✕ to clear it once it holds text
 - Text that matches the search is marked with a `{colors.field}` fill and bolder `{colors.ink}`, never a hue
 
+**`new-card-bar`** — above the editor of a card added from a card's menu (新增卡片): a `picker` for 概念題｜程式題, then 放在 <id> with a `picker` for 前面｜後面. It starts on 概念題 and 後面; switching the kind swaps only the still-empty Answer or Code part of the template. A `picker` is a small two-way track styled like the rating buttons' segmented control.
+
 **`archived-banner`** — a strip above an archived card on the practice page that says only 已封存, on `{colors.canvas-soft}` at `{rounded.sm}`. Only the card's header under it fades, to half opacity, keeping every slot and its due pill's real state; the question and answer stay at full strength, since an archived card is still read.
 
 ### Lists & Menus

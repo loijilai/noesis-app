@@ -68,6 +68,48 @@ function kindItems(onselect) {
   return [['answer', '概念題'], ['code', '程式題']].map(([kind, label]) => ({ label, onselect: () => onselect(kind) }));
 }
 
+// A few choices shown side by side, one of them pressed.
+function picker(options, value, onchange, label) {
+  const buttons = options.map(([key, text]) => {
+    const button = h('button', {
+      type: 'button',
+      'aria-pressed': String(key === value),
+      onclick: () => {
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+        onchange(key);
+      },
+    }, text);
+    return button;
+  });
+  return h('span', { class: 'picker', role: 'group', 'aria-label': label }, buttons);
+}
+
+// Only the part the kinds differ in is swapped, and only while it is still empty, so nothing typed is lost.
+const KIND_PARTS = { answer: '## Answer\n\n\n\n', code: '## Code\n\n```cpp\n\n```\n\n' };
+
+// A card added beside another: it starts as a 概念題 after that card, and both can be changed while writing it.
+// `place(side)` is told each time the side changes; `save(raw, side)` creates the card.
+function newCardEditor(id, { place = () => {}, save, cancel }) {
+  let kind = 'answer';
+  let side = 'after';
+  const edit = editor(TEMPLATES[kind], (raw) => save(raw, side), cancel);
+  const text = edit.querySelector('textarea');
+  const bar = h('p', { class: 'new-card-bar' },
+    picker([['answer', '概念題'], ['code', '程式題']], kind, (next) => {
+      const from = KIND_PARTS[kind];
+      if (text.value.split(from).length === 2) text.value = text.value.replace(from, KIND_PARTS[next]);
+      kind = next;
+      text.focus();
+    }, '題型'),
+    h('span', { class: 'new-card-place' }, '放在 ', h('span', { class: 'id' }, id),
+      picker([['before', '前面'], ['after', '後面']], side, (next) => {
+        side = next;
+        place(side);
+        text.focus();
+      }, '位置')));
+  return [bar, edit];
+}
+
 function insertSpacesOnTab(e) {
   if (e.key !== 'Tab') return;
   e.preventDefault();
@@ -907,9 +949,13 @@ function cardRow(deck, card, { href, handle = false, extra = null, insertable = 
           editor(card.raw, (raw) => api('PUT', cardUrl(card), { raw, version: card.version }).then(render), render));
       },
       // `side` is 'before' or 'after', which is also the DOM method that puts the editor there.
-      insert: insertable && ((side, kind) => {
-        const row = h('li', { class: 'row editing' }, editor(TEMPLATES[kind], (raw) => api('POST', '/api/cards', { group: card.group, raw, [side]: card.id }).then(openNewCard), () => row.remove()));
-        li[side](row);
+      insert: insertable && (() => {
+        const row = h('li', { class: 'row editing' }, newCardEditor(card.id, {
+          place: (side) => li[side](row),
+          save: (raw, side) => api('POST', '/api/cards', { group: card.group, raw, [side]: card.id }).then(openNewCard),
+          cancel: () => row.remove(),
+        }));
+        li.after(row);
       }),
       report: (message) => { error.textContent = message; },
     }),
@@ -974,8 +1020,7 @@ function cardMenu(deck, card, { edit, insert, report, done = render }) {
   const others = deck.readOnly ? [] : deck.groups.filter((g) => g.slug !== card.group);
   return menu([
     edit && { label: '編輯', onselect: edit },
-    insert && (!deck.readOnly || deck.canAdd) && { label: '在前面新增', items: kindItems((kind) => insert('before', kind)) },
-    insert && (!deck.readOnly || deck.canAdd) && { label: '在後面新增', items: kindItems((kind) => insert('after', kind)) },
+    insert && (!deck.readOnly || deck.canAdd) && { label: '新增卡片', onselect: insert },
     others.length > 0 && {
       label: '移到',
       items: others.map((g) => ({
@@ -1550,9 +1595,8 @@ function renderPracticeView() {
       s.editing = false;
       showPractice();
     };
-    const { side, kind } = s.editing;
-    if (side) {
-      const add = async (raw) => {
+    if (s.editing === 'insert') {
+      const add = async (raw, side) => {
         const created = await api('POST', '/api/cards', { group: card.group, raw, [side]: id });
         updateSession(s, await fetchDeck());
         // The new card joins the round beside this one, and the round stays on this card.
@@ -1562,9 +1606,7 @@ function renderPracticeView() {
         if (side === 'before') s.pos += 1;
         done();
       };
-      return [back, skipped,
-        h('p', { class: 'meta' }, h('span', { class: 'id' }, id), h('span', {}, side === 'before' ? '在這張前面新增' : '在這張後面新增')),
-        editor(TEMPLATES[kind], add, done)];
+      return [back, skipped, ...newCardEditor(id, { save: add, cancel: done })];
     }
     const save = async (raw) => {
       await api('PUT', cardUrl(card), { raw, version: card.version });
@@ -1608,7 +1650,7 @@ function renderPracticeView() {
       'aria-label': '編輯',
       onclick: () => { s.editing = true; showPractice(); },
     }, icon(PEN)), cardMenu(s.deck, s.cards.get(id), {
-      insert: (side, kind) => { s.editing = { side, kind }; showPractice(); },
+      insert: () => { s.editing = 'insert'; showPractice(); },
       report: (message) => { error.textContent = message; },
       done: async () => {
         try {

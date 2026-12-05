@@ -198,6 +198,15 @@ button.copy-id:hover { background: transparent; color: var(--ink); text-decorati
 .due-pill { display: inline-flex; font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1.33; white-space: nowrap; align-items: center; gap: 6px; padding: 2px var(--space-xs); border-radius: var(--rounded-full); background: var(--canvas-soft); color: var(--text-muted); font-weight: 600; }
 a.button[aria-disabled="true"] { color: var(--text-faint); pointer-events: none; }
 .contents { display: contents; }
+/* A small two-way choice, styled like the rating buttons' segmented track. */
+.picker { display: inline-flex; gap: var(--space-xxs); padding: var(--space-xxs); border-radius: var(--rounded-full); background: var(--canvas-soft); }
+.picker button { min-height: 32px; padding: 0 var(--space-sm); border-color: transparent; background: transparent; color: var(--text-muted); font-size: 14px; }
+@media (hover: hover) { .picker button:hover { background: var(--field); color: var(--ink); } }
+.picker button[aria-pressed="true"] { background: var(--canvas); color: var(--ink); box-shadow: var(--floating-shadow); }
+/* Above the editor of a card being added beside another: its kind, then where it goes. */
+.new-card-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin: 0 0 var(--space-sm); color: var(--text-muted); font-size: 14px; }
+.new-card-place { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.new-card-place .id { margin-right: var(--space-xxs); }
 /* The group page's filter: 新卡 and 到期 carry their pills' dot, so the menu and the rows it lists match. */
 .group-filter > button { gap: 6px; }
 .group-filter .menu { left: 0; right: auto; }
