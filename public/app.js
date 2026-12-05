@@ -575,7 +575,7 @@ function renderSmartGroup(deck, key) {
   return [
     breadcrumb([source.name]),
     h('h1', {}, source.name, ' ', h('span', { class: 'count' }, `${source.order.length} 張`)),
-    h('p', { class: 'actions' }, practiceButtons(source.href, [['開始練習', '', true]])),
+    h('p', { class: 'actions' }, practiceButtons(source.href, [['開始練習', '', 'primary']])),
     source.order.length
       ? h('ul', { class: 'rows' }, source.order.map((id) => {
           const card = source.cards.get(id);
@@ -692,7 +692,6 @@ function groupStatus(deck, group) {
     unpracticed,
     total: active.length,
     due,
-    todo: unpracticed + due,
     practiced: active.length ? (active.length - unpracticed) / active.length : 0,
   };
 }
@@ -701,10 +700,8 @@ function isDue(schedule) {
   return schedule.status === 'scheduled' && schedule.dueInDays <= 0;
 }
 
-// New and due cards both need practice now, so they are counted and practiced as one set.
-function needsPractice(schedule) {
-  return schedule.status === 'new' || isDue(schedule);
-}
+// A group round can hold just the new cards or just the due ones; archived cards are in neither.
+const SCOPES = new Map([['new', (s) => s.status === 'new'], ['due', isDue]]);
 
 // The `edit` class keeps a hot reload from wiping what is being typed.
 function groupForm(values, label, submit, cancel) {
@@ -739,15 +736,16 @@ function groupForm(values, label, submit, cancel) {
 const SHUFFLE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 
 // The shuffle toggle steers every button next to it and is remembered across visits.
+// A button is [label, scope, class]; one with no cards to practice is greyed out and goes nowhere.
 function practiceButtons(href, buttons) {
-  const links = buttons.filter(Boolean).map(([label, scope, primary]) => {
-    const link = h('a', { class: primary ? 'button primary' : 'button' }, label);
-    return { link, scope };
+  const links = buttons.filter(Boolean).map(([label, scope, cls = '', off = false]) => {
+    const link = h('a', { class: `button ${cls}`.trim(), 'aria-disabled': off ? 'true' : null }, label);
+    return { link, scope, off };
   });
   const paint = () => {
     const random = shuffleOn();
     toggle.setAttribute('aria-pressed', String(random));
-    for (const { link, scope } of links) link.href = `${href}/practice/${scope}${random ? 'random' : 'seq'}`;
+    for (const { link, scope, off } of links) if (!off) link.href = `${href}/practice/${scope}${random ? 'random' : 'seq'}`;
   };
   const toggle = shuffleButton(() => {
     setShuffle(!shuffleOn());
@@ -782,7 +780,7 @@ function renderGroup(deck, slug) {
   if (!group) return [breadcrumb([slug]), h('p', { class: 'empty' }, `找不到群組 ${slug}`)];
   const cards = groupCards(deck, slug);
   const href = `#/g/${encodeURIComponent(slug)}`;
-  const { todo } = groupStatus(deck, group);
+  const { unpracticed, due } = groupStatus(deck, group);
   const list = h('ul', { class: 'rows' }, group.order.map((id) =>
     cardRow(deck, cards.get(id), { href: `${href}/practice/seq/${encodeURIComponent(id)}`, handle: !deck.readOnly, insertable: true })));
   sortable(list, group.order, async (order, id) => {
@@ -820,8 +818,13 @@ function renderGroup(deck, slug) {
     h('h1', {}, group.name, ' ', h('span', { class: 'count' }, `${group.order.length} 張`)),
     errorList(group.errors),
     h('p', { class: 'actions' },
-      todo || !group.order.length ? null : h('span', { class: 'muted' }, '✓ 今天都練完了'),
-      practiceButtons(href, [todo ? [`練習 ${todo} 張`, 'todo/', true] : null, ['練習全部', '', !todo]]),
+      unpracticed || due || !group.order.length ? null : h('span', { class: 'muted' }, '✓ 今天都練完了'),
+      // Clearing out new cards gets its own button: a card never practiced has not entered the memory system yet.
+      practiceButtons(href, [
+        unpracticed || due ? [`新卡 ${unpracticed}`, 'new/', 'scope new', !unpracticed] : null,
+        unpracticed || due ? [`到期 ${due}`, 'due/', 'scope due', !due] : null,
+        ['練習全部', ''],
+      ]),
       h('span', { class: 'spacer' }),
       search,
       deck.readOnly && !deck.canAdd ? null : menu(kindItems(add), { label: '+ 新增', class: 'soft' })),
@@ -1181,14 +1184,17 @@ function practiceSource(deck, kind, key) {
   return { kind, key, name: group.name, href: `#/g/${encodeURIComponent(key)}`, order: group.order, cards: groupCards(deck, key) };
 }
 
-// A group round holds the whole group, or just its new and due cards in todo mode, and opens at `from`; a smart round is the next cards starting at `from`.
-function startSession(deck, kind, key, { todo, random }, from) {
+// A group round holds the whole group, or just its new or its due cards, and opens at `from`; a smart round is the next cards starting at `from`.
+function startSession(deck, kind, key, { scope, random }, from) {
   const group = practiceSource(deck, kind, key);
   if (!group) return null;
   const { cards } = group;
   let ids = group.order.filter((id) => !cards.get(id).errors.length);
   const skipped = group.order.length - ids.length;
-  if (todo) ids = ids.filter((id) => !deck.schedule.get(id)?.suspended && needsPractice(deck.schedule.get(id)));
+  if (scope) ids = ids.filter((id) => {
+    const schedule = deck.schedule.get(id);
+    return schedule && !schedule.suspended && SCOPES.get(scope)(schedule);
+  });
   if (random) {
     shuffle(ids);
     // A reload keeps the card it was on; the rest of the round is reshuffled.
@@ -1204,7 +1210,7 @@ function startSession(deck, kind, key, { todo, random }, from) {
     deck,
     group,
     cards,
-    todo,
+    scope,
     random,
     skipped,
     ...newRound(ids),
@@ -1212,7 +1218,7 @@ function startSession(deck, kind, key, { todo, random }, from) {
   };
 }
 
-// A start card left out of the round (malformed, or not due in a todo round) opens the round at the next card after it.
+// A start card left out of the round (malformed, or outside a new or due round's scope) opens the round at the next card after it.
 function startIndex(deck, source, ids, from) {
   const rank = orderRank(deck, source);
   return Math.max(ids.findIndex((id) => rank.get(id) >= rank.get(from)), 0);
@@ -1667,7 +1673,7 @@ function keepInUrl(s, id) {
 }
 
 function roundUrl(s) {
-  return `${s.group.href}/practice/${s.todo ? 'todo/' : ''}${s.random ? 'random' : 'seq'}`;
+  return `${s.group.href}/practice/${s.scope ? `${s.scope}/` : ''}${s.random ? 'random' : 'seq'}`;
 }
 
 function ownsUrl(s) {
@@ -1778,9 +1784,9 @@ async function render() {
   }
   session = null;
   if (location.hash === '#/conflicts') return renderConflicts();
-  const p = location.hash.match(/^#\/([gs])\/([^/]+)\/practice\/(todo\/)?(seq|random)(?:\/([^/]+))?$/);
+  const p = location.hash.match(/^#\/([gs])\/([^/]+)\/practice\/(?:(new|due)\/)?(seq|random)(?:\/([^/]+))?$/);
   if (p) {
-    session = startSession(deck, p[1], decodeURIComponent(p[2]), { todo: !!p[3], random: p[4] === 'random' }, p[5] && decodeURIComponent(p[5]));
+    session = startSession(deck, p[1], decodeURIComponent(p[2]), { scope: p[3], random: p[4] === 'random' }, p[5] && decodeURIComponent(p[5]));
     if (session) return showPractice();
   }
   renderBrowse(deck);
