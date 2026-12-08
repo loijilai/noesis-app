@@ -177,16 +177,23 @@ function syncChip() {
   return chip;
 }
 
+const CLOUD_DONE = '<path d="m17 15-5.5 5.5L9 18"/><path d="M5 17.743A7 7 0 1 1 15.71 10h1.79a4.5 4.5 0 0 1 1.5 8.742"/>';
+const CLOUD_UP = '<path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/>';
+const CLOUD_ALERT = '<path d="M12 12v4"/><path d="M12 20h.01"/><path d="M17 18h.5a1 1 0 0 0 0-9h-1.79A7 7 0 1 0 7 17.708"/>';
+
+// Like the due pills, an icon says the state and text keeps only the count. Only a conflict, which waits on a
+// person, gets a filled pill; the full wording goes in the title and aria-label.
 function paintSyncChip(chip) {
   const s = syncStatus;
-  const [kind, label] = s.conflicts ? ['conflict', `⚠ ${s.conflicts} 個衝突`]
-    : s.syncing ? ['busy', '同步中…']
-    : s.error ? ['busy', '同步失敗，點一下重試']
-    : s.pending ? ['busy', `${s.pending} 筆待同步`]
-    : ['', '✓ 已同步'];
-  chip.className = `sync-chip ${kind}`.trim();
-  chip.title = s.error ?? (s.conflicts ? '點一下處理衝突' : '點一下立刻同步');
-  chip.textContent = label;
+  const [kind, paths, count, label] = s.conflicts ? ['conflict', null, `⚠ ${s.conflicts}`, `${s.conflicts} 個衝突，點一下處理`]
+    : s.error ? ['failed', CLOUD_ALERT, null, `${s.error}\n點一下重試`]
+    : s.syncing ? ['syncing', CLOUD_UP, s.pending || null, '同步中']
+    : s.pending ? ['pending', CLOUD_UP, s.pending, `${s.pending} 筆待同步，點一下立刻同步`]
+    : ['done', CLOUD_DONE, null, '已同步，點一下立刻同步'];
+  chip.className = `sync-chip ${kind}`;
+  chip.title = label;
+  chip.setAttribute('aria-label', label);
+  chip.replaceChildren(...[paths && icon(paths), count !== null && h('span', {}, String(count))].filter(Boolean));
 }
 
 // The desktop goes out at the same moments as the phone: leaving a page, going to the background, closing the page;

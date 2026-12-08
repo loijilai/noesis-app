@@ -138,10 +138,15 @@ button.link-back { min-height: 32px; margin: -6px var(--space-xs) -6px 0; paddin
 .markdown .card-link.broken { color: var(--text-faint); text-decoration: line-through; cursor: help; }
 button.theme-toggle { min-height: 32px; min-width: 32px; margin: -6px 0 -6px auto; padding: 0 var(--space-xs); border-color: transparent; background: transparent; color: var(--text-muted); }
 button.theme-toggle:hover { background: var(--field); color: var(--ink); }
-button.sync-chip { min-height: 32px; margin: -6px 0 -6px auto; padding: 0 var(--space-sm); border-color: transparent; background: transparent; color: var(--text-faint); font-size: 13px; font-weight: 450; }
-button.sync-chip.busy { background: var(--canvas-soft); color: var(--text-muted); }
-button.sync-chip.conflict { background: var(--verdict-differs-bg); color: var(--verdict-differs-ink); font-weight: 600; }
+button.sync-chip { gap: var(--space-xxs); min-height: 32px; min-width: 32px; margin: -6px 0 -6px auto; padding: 0 var(--space-xs); border-color: transparent; background: transparent; color: var(--text-faint); font-size: 13px; font-weight: 450; font-variant-numeric: tabular-nums; }
+button.sync-chip.pending, button.sync-chip.syncing { color: var(--text-muted); }
+button.sync-chip.syncing { animation: sync-pulse 1.2s ease-in-out infinite alternate; }
+button.sync-chip.failed { color: var(--due-overdue-ink); }
+@keyframes sync-pulse { to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { button.sync-chip.syncing { animation: none; opacity: 0.5; } }
+button.sync-chip.conflict { padding: 0 var(--space-sm); background: var(--verdict-differs-bg); color: var(--verdict-differs-ink); font-weight: 600; }
 button.sync-chip:hover { background: var(--field); color: var(--ink); }
+button.sync-chip.failed:hover { color: var(--due-overdue-ink); }
 button.sync-chip.conflict:hover { background: var(--verdict-differs-bg); color: var(--verdict-differs-ink); }
 .sync-chip + button.theme-toggle { margin-left: 0; }
 

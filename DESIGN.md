@@ -164,7 +164,7 @@ The geometry does the work that color refuses to do. Every interactive element i
 - Stadium-pill interaction language: buttons, toggles, and badges all at `{rounded.full}`
 - Shadow-free elevation — hierarchy built from a neutral tint ladder (`{colors.canvas-soft}`, `{colors.field}`, `{colors.hairline}`) and 1px hairlines
 - Weight contrast for hierarchy: 650 headings, 450 body, 300 light subtitles
-- The only chroma on screen is code syntax highlighting (highlight.js github theme), the code-diff marks (red for extra, green for missing), the answer-check verdict banner (green 完全一致, amber 有差異), the phone's sync-conflict marks (the same amber), the practice page's due-status pill (red overdue, amber due today, blue new), and the practice graph (GitHub's contribution greens) — all are information, not decoration
+- The only chroma on screen is code syntax highlighting (highlight.js github theme), the code-diff marks (red for extra, green for missing), the answer-check verdict banner (green 完全一致, amber 有差異), the sync-conflict marks (the same amber), the sync chip's failed cloud (the overdue red), the practice page's due-status pill (red overdue, amber due today, blue new), and the practice graph (GitHub's contribution greens) — all are information, not decoration
 
 ## Colors
 
@@ -293,6 +293,8 @@ The system is shadow-free: elevation is communicated by fill difference and hair
 **`search-input`**
 - A `text-input` shaped as a `{rounded.full}` pill, as tall as the buttons beside it, with a `{colors.text-muted}` ✕ to clear it once it holds text
 - Text that matches the search is marked with a `{colors.field}` fill and bolder `{colors.ink}`, never a hue
+
+**`sync-chip`** — at the right of the breadcrumb. Like the due pill, an icon says the state and text keeps only a count: a faint cloud with a check when all is synced, a muted cloud with an up arrow and the number of changes waiting, the same icon pulsing while it syncs, a red cloud with ! when a sync failed. Only a conflict, which waits on a person, gets a filled amber pill, ⚠ N. The full wording sits in the title and aria-label; a click syncs at once, or opens the conflicts.
 
 **`new-card-bar`** — above the editor of a card added from a card's menu (新增卡片): a `picker` for 概念題｜程式題, then 放在 with a `picker` for 前面｜後面. It starts on 概念題 and 後面, and fits one line on a phone; switching the kind swaps only the still-empty Answer or Code part of the template. A `picker` is a small two-way track styled like the rating buttons' segmented control.
 
